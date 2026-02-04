@@ -9,6 +9,7 @@ from cereal import log, custom
 from opendbc.car import structs
 
 from opendbc.car.chrysler.values import RAM_DT
+from opendbc.sunnypilot.car.toyota.values import ToyotaFlagsSP
 from openpilot.selfdrive.selfdrived.events import Events
 from openpilot.sunnypilot.selfdrive.selfdrived.events import EventsSP
 
@@ -44,8 +45,16 @@ class CarSpecificEventsSP:
 
     elif self.CP.brand == 'toyota':
       if self.CP.openpilotLongitudinalControl:
-        if CS.cruiseState.standstill and not CS.brakePressed and self.CP_SP.enableGasInterceptor:
+        use_sdsu = bool(self.CP_SP.flags & ToyotaFlagsSP.SMART_DSU)
+        if CS.cruiseState.standstill and not CS.brakePressed and (self.CP_SP.enableGasInterceptor or use_sdsu):
           if events.has(EventName.resumeRequired):
             events.remove(EventName.resumeRequired)
+        if use_sdsu:
+          if events.has(EventName.belowEngageSpeed):
+            events.remove(EventName.belowEngageSpeed)
+          if events.has(EventName.speedTooLow):
+            events.remove(EventName.speedTooLow)
+          if events.has(EventName.manualRestart):
+            events.remove(EventName.manualRestart)
 
     return events_sp
